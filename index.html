@@ -3,84 +3,627 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AuthGuard: RBAC & Session API — Kokila Mishra</title>
+  <title>AuthGuard — Access Control &amp; Session Management</title>
   <style>
-  *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f7f0e8; color: #30211e; line-height: 1.5; }
-  header { background: linear-gradient(135deg, #30211e, #551f36); color: #f7f0e8; padding: 2.5rem 1.25rem; text-align: center; border-bottom: 3px solid #d6b77a; }
-  .pill { display: inline-block; font: 600 0.72rem ui-monospace, monospace; letter-spacing: 0.18em; text-transform: uppercase; color: #d6b77a; border: 1px solid #d6b77a88; padding: 0.25rem 0.85rem; border-radius: 999px; }
-  h1 { font-family: Georgia, serif; font-style: italic; font-size: clamp(1.9rem, 4.5vw, 3rem); margin: 0.65rem 0 0.35rem; }
-  header p { margin: 0 auto; max-width: 640px; color: #e8c8cc; font-size: 0.95rem; }
-  .links { margin-top: 1rem; display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; }
-  .links a { color: #30211e; background: #d6b77a; text-decoration: none; font-weight: 600; font-size: 0.84rem; padding: 0.45rem 1rem; border-radius: 999px; }
-  .links a.alt { background: transparent; color: #f7f0e8; border: 1px solid #d6b77a; }
-  main { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 3.5rem; display: grid; gap: 1.25rem; }
-  .card { background: #fffdf9; border: 1px solid #d6b77a99; border-radius: 1rem; padding: 1.25rem 1.4rem; }
-  h2 { font-family: Georgia, serif; color: #551f36; margin: 0 0 0.6rem; font-size: 1.35rem; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
-  input, select { font: inherit; padding: 0.5rem 0.75rem; border-radius: 0.6rem; border: 1px solid #c58f9b; background: #fff; }
-  button { font: inherit; font-weight: 600; background: #551f36; color: #f7f0e8; border: 1px solid #d6b77a; border-radius: 999px; padding: 0.5rem 1.1rem; cursor: pointer; }
-  button.sec { background: #e8c8cc; color: #30211e; }
-  pre { background: #1c110d; color: #f7f0e8; padding: 0.9rem; border-radius: 0.75rem; overflow-x: auto; font-size: 0.82rem; margin: 0.6rem 0 0; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.8rem; }
-  .stat { background: #f3e9dd; border: 1px solid #d6b77a; border-radius: 0.8rem; padding: 0.85rem; }
-  .stat strong { display: block; font-size: 1.4rem; color: #551f36; }
-  footer { text-align: center; padding: 1rem; font-size: 0.82rem; color: #5a4640; }
-  .note { font-size: 0.8rem; color: #6c534c; margin-top: 0.5rem; }
-</style>
+    :root {
+      --bg: #f4f7fc;
+      --side: #ffffff;
+      --card: #ffffff;
+      --soft: #eff6ff;
+      --soft-neutral: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --blue: #2563eb;
+      --blue-dark: #1d4ed8;
+      --blue-deep: #1e3a8a;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px rgba(37, 99, 235, 0.05);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+      min-height: 100vh; display: grid; grid-template-columns: 256px 1fr;
+    }
+    aside {
+      background: var(--side); border-right: 1px solid var(--border);
+      padding: 1.25rem 1rem; position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column; gap: 0.9rem;
+    }
+    .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); text-decoration: none; }
+    .brand-mark {
+      width: 34px; height: 34px; border-radius: 0.6rem;
+      background: linear-gradient(135deg, var(--blue), var(--blue-deep));
+      color: #fff; display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .brand-mark svg { width: 18px; height: 18px; stroke: #fff; fill: none; stroke-width: 2; }
+    .brand h2 { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand span { display: block; font-size: 0.72rem; color: var(--subtle); }
+    .nav-label { font: 700 0.64rem ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--subtle); margin: 0.2rem 0 0.15rem 0.6rem; }
+    nav { display: grid; gap: 0.2rem; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--muted);
+      border: 1px solid transparent; border-radius: 0.6rem; padding: 0.54rem 0.72rem;
+      font: inherit; font-size: 0.86rem; font-weight: 500; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .nav-btn:hover { background: var(--soft-neutral); color: var(--text); }
+    .nav-btn.active { background: var(--soft); color: var(--blue-dark); font-weight: 600; border-color: #bfdbfe; }
+    .nav-btn .ico { display: inline-flex; align-items: center; gap: 0.55rem; }
+    .nav-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-count { font: 600 0.68rem ui-monospace, monospace; background: #fff; border: 1px solid var(--border); color: var(--subtle); padding: 0.08rem 0.44rem; border-radius: 999px; }
+    .nav-btn.active .nav-count { background: #dbeafe; border-color: #93c5fd; color: var(--blue-dark); }
+
+    .shell { display: flex; flex-direction: column; min-width: 0; }
+    header.topbar {
+      background: #fff; border-bottom: 1px solid var(--border); padding: 0.9rem 1.7rem;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .crumb { font-size: 0.74rem; color: var(--subtle); font-weight: 500; }
+    .topbar h1 { font-size: 1.32rem; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .pill { display: inline-flex; align-items: center; font-size: 0.7rem; font-weight: 600; color: var(--blue-dark); background: var(--soft); border: 1px solid #bfdbfe; padding: 0.2rem 0.6rem; border-radius: 999px; }
+
+    main { padding: 1.35rem 1.7rem 3rem; max-width: 1240px; width: 100%; margin: 0 auto; display: grid; gap: 1.15rem; align-content: start; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.85rem; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 0.9rem; padding: 1rem 1.15rem; box-shadow: var(--shadow); }
+    .kpi span { font-size: 0.73rem; font-weight: 600; color: var(--subtle); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi strong { display: block; font-size: 1.65rem; font-weight: 700; margin-top: 0.18rem; }
+    .kpi small { font-size: 0.75rem; color: var(--blue-dark); font-weight: 500; }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 0.95rem; padding: 1.2rem 1.35rem; box-shadow: var(--shadow); }
+    .card h2 { font-size: 1.02rem; font-weight: 700; margin: 0 0 0.7rem; letter-spacing: -0.015em; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+    input, select {
+      font: inherit; font-size: 0.85rem; padding: 0.46rem 0.7rem;
+      border-radius: 0.55rem; border: 1px solid var(--border-strong); background: #fff; color: var(--text); outline: none;
+    }
+    input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14); }
+    button.btn {
+      font: inherit; font-size: 0.83rem; font-weight: 600; border-radius: 0.55rem;
+      padding: 0.46rem 0.92rem; cursor: pointer; border: 1px solid var(--blue);
+      background: var(--blue); color: #fff;
+    }
+    button.btn:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    button.btn.sec { background: #fff; color: var(--text); border-color: var(--border-strong); }
+    button.btn.sec:hover { background: var(--soft-neutral); border-color: var(--blue); color: var(--blue-dark); }
+    button.btn.small { padding: 0.28rem 0.62rem; font-size: 0.74rem; }
+    button.btn.danger { background: #fff; color: var(--red); border-color: #fecaca; }
+    button.btn.danger:hover { background: #fef2f2; border-color: var(--red); }
+
+    .tag { display: inline-block; font-size: 0.7rem; font-weight: 600; background: var(--soft); border: 1px solid #bfdbfe; color: var(--blue-dark); border-radius: 999px; padding: 0.14rem 0.52rem; }
+    .tag.ok { background: var(--green-bg); color: var(--green); border-color: #bbf7d0; }
+    .tag.warn { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .tag.bad { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 0.6rem; }
+    th, td { text-align: left; padding: 0.6rem 0.6rem; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--subtle); background: var(--soft-neutral); }
+    code.tok { font: 600 0.76rem ui-monospace, monospace; background: var(--soft-neutral); border: 1px solid var(--border); padding: 0.15rem 0.45rem; border-radius: 0.4rem; color: var(--blue-deep); }
+    .result-box { margin-top: 0.75rem; padding: 0.8rem 1rem; border-radius: 0.7rem; font-size: 0.86rem; font-weight: 600; border: 1px solid var(--border); background: var(--soft-neutral); }
+    .result-box.allow { background: var(--green-bg); color: var(--green); border-color: #86efac; }
+    .result-box.deny { background: var(--red-bg); color: var(--red); border-color: #fca5a5; }
+    .tab-pane { display: none; gap: 1.05rem; }
+    .tab-pane.active { display: grid; }
+    .bar-row { display: grid; gap: 0.3rem; margin-bottom: 0.7rem; font-size: 0.83rem; }
+    .bar-track { height: 9px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--blue); border-radius: 999px; }
+
+    .toast {
+      position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--blue-deep); color: #fff;
+      font-size: 0.82rem; font-weight: 600; padding: 0.6rem 1rem; border-radius: 0.65rem;
+      box-shadow: 0 10px 25px rgba(30, 58, 138, 0.3); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    footer { font-size: 0.76rem; color: var(--subtle); text-align: center; padding-top: 0.4rem; }
+
+    @media (max-width: 880px) {
+      body { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
 </head>
 <body>
-  <header>
-    <span class="pill">CASE #004 · Backend Security Demo</span>
-    <h1>AuthGuard: RBAC & Session API</h1>
-    <p>Interactive simulation of Role-Based Access Control (admin, member, viewer), session rotation & audit logs.</p>
-    <div class="links">
-      <a href="https://github.com/kk146/authguard-rbac-api" target="_blank" rel="noreferrer noopener">GitHub Repo</a>
-      <a class="alt" href="https://the-developer-hotline.vercel.app/projects/authguard-rbac-api" target="_blank" rel="noreferrer noopener">3D Case Study</a>
-      <a class="alt" href="https://the-developer-hotline.vercel.app" target="_blank" rel="noreferrer noopener">Portfolio Home</a>
-    </div>
-  </header>
-  <main>
-    <section class="card">
-      <h2>Simulate RBAC Check</h2>
-      <p class="note">Browser simulation mirroring <code>src/auth.js</code> (the real repo uses Node.js <code>scrypt</code>, SHA-256 token hashes &amp; <code>sql/schema.sql</code>).</p>
-      <div class="row" style="margin-top:0.75rem;">
-        <select id="role"><option value="viewer">Role: viewer (level 1)</option><option value="member">Role: member (level 2)</option><option value="admin">Role: admin (level 3)</option></select>
-        <select id="req"><option value="viewer">Route needs: viewer</option><option value="member">Route needs: member</option><option value="admin">Route needs: admin</option></select>
-        <button id="check">Authorize</button>
-        <button class="sec" id="rotate">Rotate Token</button>
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </div>
-      <pre id="res"></pre>
-    </section>
-    <section class="card">
-      <h2>Audit Log</h2>
-      <pre id="log"></pre>
-    </section>
+      <div>
+        <h2>AuthGuard</h2>
+        <span>Access Control Suite</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-label">Security Console</div>
+      <nav>
+        <button type="button" class="nav-btn active" data-tab="overview">
+          <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> Overview</span>
+          <span class="nav-count">Live</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="users">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Users &amp; Roles</span>
+          <span class="nav-count" id="cnt-users">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="permissions">
+          <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Permissions</span>
+          <span class="nav-count" id="cnt-res">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="sessions">
+          <span class="ico"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Active Sessions</span>
+          <span class="nav-count" id="cnt-sess">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="apps">
+          <span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Protected Apps</span>
+          <span class="nav-count" id="cnt-apps">0</span>
+        </button>
+        <button type="button" class="nav-btn" data-tab="audit">
+          <span class="ico"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Audit Log</span>
+          <span class="nav-count" id="cnt-audit">0</span>
+        </button>
+      </nav>
+    </div>
+
+    <div style="margin-top:auto; display:flex; align-items:center; gap:0.65rem; border-top:1px solid var(--border); padding-top:0.85rem;">
+      <div style="width:32px; height:32px; border-radius:999px; background:var(--soft); border:1px solid #bfdbfe; color:var(--blue-dark); display:grid; place-items:center; font-size:0.74rem; font-weight:700;">KM</div>
+      <div style="line-height:1.25;">
+        <strong style="font-size:0.82rem; display:block;">Kokila Mishra</strong>
+        <span style="font-size:0.7rem; color:var(--subtle);">Security Admin</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="shell">
+    <header class="topbar">
+      <div>
+        <div class="crumb">AuthGuard &nbsp;/&nbsp; <span id="crumb">Overview</span></div>
+        <h1 id="page-title">Security Overview</h1>
+      </div>
+      <div class="row">
+        <span class="pill" id="sample-pill">Example Data</span>
+        <button type="button" class="btn sec small" id="load-sample">Load Sample</button>
+        <button type="button" class="btn danger small" id="clear-all">Clear All</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="kpis" id="kpis"></section>
+
+      <!-- OVERVIEW -->
+      <div class="tab-pane active" id="tab-overview">
+        <section class="card">
+          <h2>Quick Access Check</h2>
+          <div class="row">
+            <select id="ov-user"></select>
+            <select id="ov-res"></select>
+            <button type="button" class="btn" id="ov-test">Check Access</button>
+          </div>
+          <div class="result-box" id="ov-result">Select a user and a protected resource to verify access rules.</div>
+        </section>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:1.05rem;">
+          <section class="card">
+            <h2>Users by Role</h2>
+            <div id="role-bars"></div>
+          </section>
+          <section class="card">
+            <div class="row" style="justify-content:space-between; margin-bottom:0.4rem;">
+              <h2 style="margin:0;">Recent Security Events</h2>
+              <button type="button" class="btn sec small" data-jump="audit">View All</button>
+            </div>
+            <table>
+              <thead><tr><th>Event</th><th>User</th><th>Status</th></tr></thead>
+              <tbody id="ov-audit"></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+
+      <!-- USERS & ROLES -->
+      <div class="tab-pane" id="tab-users">
+        <section class="card">
+          <h2>Invite Team Member</h2>
+          <div class="row">
+            <input id="u-name" placeholder="Full name (e.g. Priya Sharma)" />
+            <input id="u-email" type="email" placeholder="Email (e.g. priya@company.com)" style="min-width:210px" />
+            <select id="u-role"><option value="viewer">Viewer</option><option value="member">Member</option><option value="admin">Admin</option></select>
+            <button type="button" class="btn" id="add-user">+ Add User</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Directory &amp; Role Assignment</h2>
+          <table>
+            <thead><tr><th>User</th><th>Email</th><th>Role</th><th>Sessions</th><th>Actions</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- PERMISSIONS MATRIX -->
+      <div class="tab-pane" id="tab-permissions">
+        <section class="card">
+          <h2>Role Permission Matrix</h2>
+          <p style="margin:0 0 0.5rem; font-size:0.84rem; color:var(--muted);">Toggle exactly which protected resources each role is allowed to access.</p>
+          <table>
+            <thead><tr><th>Protected Resource</th><th>Type</th><th>Viewer</th><th>Member</th><th>Admin</th></tr></thead>
+            <tbody id="perm-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- SESSIONS -->
+      <div class="tab-pane" id="tab-sessions">
+        <section class="card">
+          <div class="row" style="justify-content:space-between;">
+            <h2 style="margin:0;">Active Sessions &amp; Token Controls</h2>
+            <div class="row">
+              <button type="button" class="btn sec small" id="issue-session">+ Simulate Login</button>
+              <button type="button" class="btn danger small" id="revoke-all">Revoke All</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>User</th><th>Role</th><th>Device</th><th>Token ID</th><th>Actions</th></tr></thead>
+            <tbody id="sess-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- PROTECTED APPS -->
+      <div class="tab-pane" id="tab-apps">
+        <section class="card">
+          <h2>Register Protected Website / API</h2>
+          <div class="row">
+            <input id="app-name" placeholder="App name (e.g. Billing Portal)" />
+            <input id="app-url" placeholder="https://billing.company.com" style="min-width:230px" />
+            <select id="app-role"><option value="viewer">Viewer+</option><option value="member">Member+</option><option value="admin">Admin Only</option></select>
+            <button type="button" class="btn" id="add-app">+ Register App</button>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Connected Applications</h2>
+          <table>
+            <thead><tr><th>Application</th><th>Allowed Origin</th><th>Minimum Role</th><th>Actions</th></tr></thead>
+            <tbody id="apps-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- AUDIT LOG -->
+      <div class="tab-pane" id="tab-audit">
+        <section class="card">
+          <div class="row" style="justify-content:space-between;">
+            <h2 style="margin:0;">Security Audit Log</h2>
+            <div class="row">
+              <select id="audit-filter"><option value="">All Events</option><option value="ALLOW">Allowed</option><option value="DENY">Denied</option><option value="ROTATE">Token Rotated</option><option value="REVOKE">Session Revoked</option><option value="ROLE">Role Changed</option></select>
+              <button type="button" class="btn sec small" id="export-csv">Export CSV</button>
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th><th>Result</th></tr></thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <footer>© 2026 <strong>AuthGuard</strong></footer>
     </main>
-  <footer>Built by Kokila Mishra · Interactive browser demo (runs client-side with zero fabricated production metrics)</footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script type="module">
-    const levels = { viewer: 1, member: 2, admin: 3 };
-    let token = 'tok_' + Math.random().toString(36).slice(2, 10);
-    const logs = [];
-    const render = (msg) => {
-      document.getElementById('res').textContent = JSON.stringify({ activeToken: token, result: msg }, null, 2);
-      document.getElementById('log').textContent = JSON.stringify(logs.slice(-8), null, 2);
+    const STORE_KEY = 'authguard-app-v1';
+    const SAMPLE_KEY = 'authguard-sample-v1';
+
+    const RESOURCES = [
+      { id: 'dash_overview', label: 'Overview Dashboard', type: 'Page', viewer: true, member: true, admin: true },
+      { id: 'api_read', label: 'GET /api/records', type: 'API Endpoint', viewer: true, member: true, admin: true },
+      { id: 'api_write', label: 'POST /api/records', type: 'API Endpoint', viewer: false, member: true, admin: true },
+      { id: 'api_delete', label: 'DELETE /api/records', type: 'API Endpoint', viewer: false, member: false, admin: true },
+      { id: 'page_billing', label: 'Billing & Invoices', type: 'Page', viewer: false, member: false, admin: true },
+      { id: 'page_audit', label: 'Security Audit Log', type: 'Page', viewer: false, member: true, admin: true },
+    ];
+
+    const DEFAULT_DATA = {
+      users: [
+        { id: 'u1', name: 'Ananya Verma', email: 'ananya@example.com', role: 'admin' },
+        { id: 'u2', name: 'Rohan Patel', email: 'rohan@example.com', role: 'member' },
+        { id: 'u3', name: 'Meera Iyer', email: 'meera@example.com', role: 'viewer' },
+      ],
+      sessions: [
+        { id: 's1', userId: 'u1', device: 'Chrome · Windows', token: 'ag_8f2a91c4' },
+        { id: 's2', userId: 'u2', device: 'Safari · macOS', token: 'ag_3b7e04d2' },
+        { id: 's3', userId: 'u3', device: 'Edge · Android', token: 'ag_9c1d55e8' },
+      ],
+      apps: [
+        { id: 'a1', name: 'Company Admin Portal', url: 'https://admin.example.com', minRole: 'admin' },
+        { id: 'a2', name: 'Customer Analytics App', url: 'https://analytics.example.com', minRole: 'member' },
+        { id: 'a3', name: 'Read-Only Status Page', url: 'https://status.example.com', minRole: 'viewer' },
+      ],
+      permissions: JSON.parse(JSON.stringify(RESOURCES)),
+      audit: [
+        { at: new Date().toLocaleTimeString(), action: 'ALLOW', actor: 'Ananya Verma', detail: 'Accessed Billing & Invoices', ok: true },
+        { at: new Date().toLocaleTimeString(), action: 'DENY', actor: 'Meera Iyer', detail: 'Tried DELETE /api/records', ok: false },
+      ],
     };
-    document.getElementById('check').onclick = () => {
-      const role = document.getElementById('role').value;
-      const required = document.getElementById('req').value;
-      const ok = levels[role] >= levels[required];
-      const result = { allowed: ok, status: ok ? 200 : 403, role, required };
-      logs.push({ at: new Date().toISOString(), action: 'authorize', ...result });
-      render(result);
+
+    let state, isSample = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+      if (saved) { state = saved; isSample = localStorage.getItem(SAMPLE_KEY) === 'true'; }
+      else { state = JSON.parse(JSON.stringify(DEFAULT_DATA)); isSample = true; }
+    } catch {
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA)); isSample = true;
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        localStorage.setItem(SAMPLE_KEY, String(isSample));
+      } catch {}
+    }
+
+    let tt = null;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.add('show');
+      clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+    function logEvent(action, actor, detail, ok = true) {
+      state.audit.unshift({ at: new Date().toLocaleTimeString(), action, actor, detail, ok });
+      state.audit = state.audit.slice(0, 60);
+    }
+    function newToken() { return 'ag_' + Math.random().toString(36).slice(2, 10); }
+
+    function render() {
+      const pill = document.getElementById('sample-pill');
+      pill.style.display = isSample && (state.users.length || state.apps.length) ? 'inline-flex' : 'none';
+      document.getElementById('cnt-users').textContent = state.users.length;
+      document.getElementById('cnt-res').textContent = state.permissions.length;
+      document.getElementById('cnt-sess').textContent = state.sessions.length;
+      document.getElementById('cnt-apps').textContent = state.apps.length;
+      document.getElementById('cnt-audit').textContent = state.audit.length;
+
+      const denied = state.audit.filter((a) => !a.ok).length;
+      document.getElementById('kpis').innerHTML = [
+        ['Team Members', state.users.length, 'Across 3 roles'],
+        ['Active Sessions', state.sessions.length, 'Signed-in devices'],
+        ['Protected Apps', state.apps.length, 'Allowed origins'],
+        ['Denied Checks', denied, 'Blocked by RBAC'],
+      ].map(([l, v, s]) => `<div class="kpi"><span>${l}</span><strong>${v}</strong><small>${s}</small></div>`).join('');
+
+      // Overview quick check selectors
+      document.getElementById('ov-user').innerHTML = state.users.length
+        ? state.users.map((u) => `<option value="${u.id}">${u.name} (${u.role})</option>`).join('')
+        : '<option value="">No users</option>';
+      document.getElementById('ov-res').innerHTML = state.permissions.map((r) => `<option value="${r.id}">${r.label}</option>`).join('');
+
+      const totalU = Math.max(1, state.users.length);
+      document.getElementById('role-bars').innerHTML = ['admin', 'member', 'viewer'].map((role) => {
+        const c = state.users.filter((u) => u.role === role).length;
+        return `<div class="bar-row"><div class="row" style="justify-content:space-between;"><strong style="text-transform:capitalize">${role}</strong><span>${c} user${c === 1 ? '' : 's'}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.round((c / totalU) * 100)}%"></div></div></div>`;
+      }).join('');
+
+      document.getElementById('ov-audit').innerHTML = state.audit.slice(0, 4).map((a) =>
+        `<tr><td><strong>${a.action}</strong></td><td>${a.actor}</td><td><span class="tag ${a.ok ? 'ok' : 'bad'}">${a.ok ? 'OK' : 'BLOCKED'}</span></td></tr>`
+      ).join('') || '<tr><td colspan="3" style="color:var(--subtle)">No events yet.</td></tr>';
+
+      // Users table
+      document.getElementById('users-tbody').innerHTML = state.users.length ? state.users.map((u) => {
+        const sc = state.sessions.filter((s) => s.userId === u.id).length;
+        return `<tr>
+          <td><strong>${u.name}</strong></td>
+          <td>${u.email}</td>
+          <td>
+            <select data-role-user="${u.id}">
+              <option value="viewer" ${u.role === 'viewer' ? 'selected' : ''}>Viewer</option>
+              <option value="member" ${u.role === 'member' ? 'selected' : ''}>Member</option>
+              <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+            </select>
+          </td>
+          <td>${sc}</td>
+          <td><button type="button" class="btn danger small" data-del-user="${u.id}">Remove</button></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="5" style="color:var(--subtle)">No users yet. Add a team member above.</td></tr>';
+
+      document.querySelectorAll('[data-role-user]').forEach((sel) => {
+        sel.onchange = () => {
+          const u = state.users.find((x) => x.id === sel.dataset.roleUser);
+          const prev = u.role; u.role = sel.value;
+          logEvent('ROLE', u.name, `Changed role ${prev} → ${u.role}`, true);
+          save(); render(); toast(`Updated ${u.name} to ${u.role}`);
+        };
+      });
+      document.querySelectorAll('[data-del-user]').forEach((b) => {
+        b.onclick = () => {
+          const u = state.users.find((x) => x.id === b.dataset.delUser);
+          state.users = state.users.filter((x) => x.id !== b.dataset.delUser);
+          state.sessions = state.sessions.filter((s) => s.userId !== b.dataset.delUser);
+          if (u) logEvent('REVOKE', u.name, 'Removed user and active sessions', true);
+          save(); render(); toast('User removed');
+        };
+      });
+
+      // Permissions matrix
+      document.getElementById('perm-tbody').innerHTML = state.permissions.map((r) => `
+        <tr>
+          <td><strong>${r.label}</strong></td>
+          <td><span class="tag">${r.type}</span></td>
+          ${['viewer', 'member', 'admin'].map((role) =>
+            `<td><input type="checkbox" data-perm="${r.id}:${role}" ${r[role] ? 'checked' : ''} aria-label="${role} access to ${r.label}" /></td>`
+          ).join('')}
+        </tr>`).join('');
+      document.querySelectorAll('[data-perm]').forEach((cb) => {
+        cb.onchange = () => {
+          const [rid, role] = cb.dataset.perm.split(':');
+          const res = state.permissions.find((x) => x.id === rid);
+          res[role] = cb.checked;
+          logEvent('ROLE', 'Admin', `${cb.checked ? 'Granted' : 'Revoked'} ${role} → ${res.label}`, true);
+          save(); render(); toast('Permission updated');
+        };
+      });
+
+      // Sessions
+      document.getElementById('sess-tbody').innerHTML = state.sessions.length ? state.sessions.map((s) => {
+        const u = state.users.find((x) => x.id === s.userId) || { name: 'Unknown', role: 'viewer' };
+        return `<tr>
+          <td><strong>${u.name}</strong></td>
+          <td><span class="tag">${u.role}</span></td>
+          <td>${s.device}</td>
+          <td><code class="tok">${s.token}</code></td>
+          <td class="row">
+            <button type="button" class="btn sec small" data-rot="${s.id}">Rotate Token</button>
+            <button type="button" class="btn danger small" data-rev="${s.id}">Revoke</button>
+          </td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="5" style="color:var(--subtle)">No active sessions.</td></tr>';
+
+      document.querySelectorAll('[data-rot]').forEach((b) => {
+        b.onclick = () => {
+          const s = state.sessions.find((x) => x.id === b.dataset.rot);
+          const old = s.token; s.token = newToken();
+          const u = state.users.find((x) => x.id === s.userId);
+          logEvent('ROTATE', u?.name || 'User', `Rotated ${old} → ${s.token}`, true);
+          save(); render(); toast('Session token rotated');
+        };
+      });
+      document.querySelectorAll('[data-rev]').forEach((b) => {
+        b.onclick = () => {
+          const s = state.sessions.find((x) => x.id === b.dataset.rev);
+          const u = state.users.find((x) => x.id === s?.userId);
+          state.sessions = state.sessions.filter((x) => x.id !== b.dataset.rev);
+          logEvent('REVOKE', u?.name || 'User', `Revoked ${s?.device || 'session'}`, true);
+          save(); render(); toast('Session revoked');
+        };
+      });
+
+      // Protected Apps
+      document.getElementById('apps-tbody').innerHTML = state.apps.length ? state.apps.map((a) => `
+        <tr>
+          <td><strong>${a.name}</strong></td>
+          <td><code class="tok">${a.url}</code></td>
+          <td><span class="tag">${a.minRole}+</span></td>
+          <td><button type="button" class="btn danger small" data-del-app="${a.id}">Remove</button></td>
+        </tr>`).join('') : '<tr><td colspan="4" style="color:var(--subtle)">No applications registered yet.</td></tr>';
+      document.querySelectorAll('[data-del-app]').forEach((b) => {
+        b.onclick = () => {
+          state.apps = state.apps.filter((x) => x.id !== b.dataset.delApp);
+          save(); render(); toast('App removed');
+        };
+      });
+
+      // Audit Log
+      const af = document.getElementById('audit-filter').value;
+      const rows = state.audit.filter((a) => !af || a.action === af);
+      document.getElementById('audit-tbody').innerHTML = rows.length ? rows.map((a) => `
+        <tr>
+          <td>${a.at}</td>
+          <td><strong>${a.action}</strong></td>
+          <td>${a.actor}</td>
+          <td>${a.detail}</td>
+          <td><span class="tag ${a.ok ? 'ok' : 'bad'}">${a.ok ? 'Allowed' : 'Denied'}</span></td>
+        </tr>`).join('') : '<tr><td colspan="5" style="color:var(--subtle)">No matching audit events.</td></tr>';
+    }
+
+    // Handlers
+    const titles = {
+      overview: ['Overview', 'Security Overview'],
+      users: ['Users & Roles', 'Users & Role Assignment'],
+      permissions: ['Permissions', 'Role Permission Matrix'],
+      sessions: ['Active Sessions', 'Active Sessions & Tokens'],
+      apps: ['Protected Apps', 'Connected Applications'],
+      audit: ['Audit Log', 'Security Audit Log'],
     };
-    document.getElementById('rotate').onclick = () => {
-      const old = token;
-      token = 'tok_' + Math.random().toString(36).slice(2, 10);
-      logs.push({ at: new Date().toISOString(), action: 'rotate', invalidated: old, issued: token });
-      render({ rotated: true, invalidated: old });
+    function switchTab(t) {
+      document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('active', x.dataset.tab === t));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + t));
+      document.getElementById('crumb').textContent = titles[t][0];
+      document.getElementById('page-title').textContent = titles[t][1];
+    }
+    document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+    document.querySelectorAll('[data-jump]').forEach((b) => { b.onclick = () => switchTab(b.dataset.jump); });
+
+    document.getElementById('ov-test').onclick = () => {
+      const uid = document.getElementById('ov-user').value;
+      const rid = document.getElementById('ov-res').value;
+      const u = state.users.find((x) => x.id === uid);
+      const r = state.permissions.find((x) => x.id === rid);
+      const box = document.getElementById('ov-result');
+      if (!u || !r) { box.className = 'result-box'; box.textContent = 'Add a user first to test access.'; return; }
+      const allowed = Boolean(r[u.role]);
+      box.className = 'result-box ' + (allowed ? 'allow' : 'deny');
+      box.textContent = allowed
+        ? `200 ALLOWED — ${u.name} (${u.role}) can access "${r.label}".`
+        : `403 DENIED — ${u.name} (${u.role}) does not have permission for "${r.label}".`;
+      logEvent(allowed ? 'ALLOW' : 'DENY', u.name, `Checked ${r.label} as ${u.role}`, allowed);
+      save(); render();
     };
-    render({ ready: true });
-    </script>
+
+    document.getElementById('add-user').onclick = () => {
+      const name = document.getElementById('u-name').value.trim();
+      const email = document.getElementById('u-email').value.trim();
+      if (!name || !email) { toast('Enter name and email'); return; }
+      const role = document.getElementById('u-role').value;
+      state.users.push({ id: 'u' + Date.now(), name, email, role });
+      document.getElementById('u-name').value = ''; document.getElementById('u-email').value = '';
+      logEvent('ROLE', name, `Invited with role ${role}`, true);
+      save(); render(); toast(`Added ${name}`);
+    };
+
+    document.getElementById('issue-session').onclick = () => {
+      if (!state.users.length) { toast('Add a user first'); return; }
+      const u = state.users[Math.floor(Math.random() * state.users.length)];
+      state.sessions.unshift({ id: 's' + Date.now(), userId: u.id, device: 'Chrome · Desktop', token: newToken() });
+      logEvent('ALLOW', u.name, 'Started new session', true);
+      save(); render(); toast(`New session for ${u.name}`);
+    };
+
+    document.getElementById('revoke-all').onclick = () => {
+      state.sessions = [];
+      logEvent('REVOKE', 'Admin', 'Revoked all active sessions', true);
+      save(); render(); toast('All sessions revoked');
+    };
+
+    document.getElementById('add-app').onclick = () => {
+      const name = document.getElementById('app-name').value.trim();
+      const url = document.getElementById('app-url').value.trim();
+      if (!name || !url) { toast('Enter app name and URL'); return; }
+      const minRole = document.getElementById('app-role').value;
+      state.apps.push({ id: 'a' + Date.now(), name, url, minRole });
+      document.getElementById('app-name').value = ''; document.getElementById('app-url').value = '';
+      logEvent('ALLOW', 'Admin', `Registered app ${name} (${minRole}+)`, true);
+      save(); render(); toast(`Registered ${name}`);
+    };
+
+    document.getElementById('audit-filter').onchange = render;
+    document.getElementById('export-csv').onclick = () => {
+      const rows = ['Time,Action,Actor,Detail,Result', ...state.audit.map((a) => `${a.at},${a.action},"${a.actor}","${a.detail}",${a.ok ? 'Allowed' : 'Denied'}`)];
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv' })); a.download = 'authguard-audit-log.csv'; a.click();
+      toast('Audit CSV exported');
+    };
+
+    document.getElementById('load-sample').onclick = () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_DATA)); isSample = true;
+      save(); render(); toast('Example data loaded');
+    };
+    document.getElementById('clear-all').onclick = () => {
+      state = { users: [], sessions: [], apps: [], permissions: JSON.parse(JSON.stringify(RESOURCES)), audit: [] };
+      isSample = false;
+      save(); render(); toast('All data cleared');
+    };
+
+    render();
+  </script>
 </body>
 </html>
